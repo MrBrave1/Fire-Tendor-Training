@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fire Tender Pump & Foam Training Simulator — State-of-the-Art EHS Platform</title>
+<style>
+  :root {
+    --bg: #eef2f6; --panel: #ffffff; --border: #cbd5e1; --text: #0f172a;
+    --muted: #475569; --red: #dc2626; --red-dark: #991b1b;
+    --blue: #0284c7; --green: #16a34a; --amber: #d97706; --foam: #ca8a04;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+
+  /* Header & Navigation */
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  }
+  .brand h1 { margin: 0; font-size: 1.15rem; color: var(--red); display: flex; align-items: center; gap: 8px; }
+  .brand small { color: var(--muted); font-size: 0.76rem; font-weight: 600; }
+  .pill { font-size: 0.68rem; background: #fee2e2; color: var(--red-dark); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  button.btn {
+    border: 1px solid var(--border); background: #f8fafc; color: var(--text);
+    padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem;
+  }
+  button.btn:hover { background: #e2e8f0; }
+  button.btn.primary { background: var(--blue); color: #fff; border-color: #0369a1; }
+  button.estop {
+    background: var(--red); color: #fff; border: 2px solid #7f1d1d;
+    padding: 8px 15px; border-radius: 8px; font-weight: 800; font-size: 0.84rem;
+    cursor: pointer; letter-spacing: 0.04em; box-shadow: 0 2px 6px rgba(220,38,38,0.35);
+  }
+  button.estop.tripped { background: #7f1d1d; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+  /* Mission Bar */
+  .mission-bar {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; margin-bottom: 12px;
+  }
+  @media (max-width: 960px) { .mission-bar { grid-template-columns: 1fr; } }
+  .m-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+  }
+  .m-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .mtab {
+    padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: #f8fafc; color: var(--text); font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  }
+  .mtab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .m-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+
+  /* Live Fire & Score HUD */
+  .hud-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; align-items: center; }
+  .fire-box { background: #fff7ed; border: 1px solid #fdba74; border-radius: 8px; padding: 8px 10px; }
+  .fire-bar-wrap { height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .fire-bar { height: 100%; background: linear-gradient(90deg, #f59e0b, #dc2626); transition: width 0.2s linear; }
+  .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+  .stat-val { font-size: 1.15rem; font-weight: 800; color: #0f172a; }
+  .stat-lbl { font-size: 0.68rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+
+  /* Main Layout */
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+  @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px 0; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Gauges */
+  .gauges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 680px) { .gauges { grid-template-columns: repeat(2, 1fr); } }
+  .gbox { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; text-align: center; }
+  .gbox svg { width: 100%; max-width: 140px; height: auto; display: block; margin: 0 auto; }
+  .gval { font-weight: 800; font-size: 0.9rem; margin-top: 2px; }
+  .glbl { font-size: 0.66rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+
+  /* Tanks */
+  .tanks-row { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .bar-wrap { height: 24px; background: #e2e8f0; border-radius: 6px; overflow: hidden; border: 1px solid #94a3b8; position: relative; }
+  .bar-fill { height: 100%; transition: width 0.2s linear; }
+  .bar-water { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  .bar-foam { background: linear-gradient(90deg, #ca8a04, #facc15); }
+  .bar-lbl {
+    position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 8px; font-size: 0.74rem; font-weight: 700; color: #0f172a; text-shadow: 0 1px 2px rgba(255,255,255,0.9);
+  }
+
+  /* Controls */
+  .interlocks {
+    display: flex; flex-wrap: wrap; gap: 10px; background: #f1f5f9;
+    padding: 7px 10px; border-radius: 8px; margin-bottom: 10px; align-items: center; font-size: 0.76rem; font-weight: 600;
+  }
+  .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  @media (max-width: 650px) { .controls { grid-template-columns: repeat(2, 1fr); } }
+  .ctrl {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 9px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; margin-bottom: 3px; }
+  .ctrl-sub { font-size: 0.67rem; color: var(--muted); margin-bottom: 7px; line-height: 1.25; }
+
+  .sw {
+    width: 100%; padding: 7px; border: none; border-radius: 7px; font-weight: 700;
+    font-size: 0.77rem; cursor: pointer; background: #cbd5e1; color: #1e293b; transition: 0.12s;
+  }
+  .sw.on { background: var(--green); color: #fff; }
+  .sw.red.on { background: var(--red); color: #fff; }
+  .sw.blue.on { background: var(--blue); color: #fff; }
+  .sw.foam.on { background: var(--foam); color: #fff; }
+  .sw.warn.active { background: var(--amber); color: #fff; }
+
+  .foam-panel { margin-top: 12px; background: #fefce8; border: 1px solid #fde047; border-radius: 10px; padding: 10px; }
+  .foam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 8px; }
+  @media (max-width: 650px) { .foam-grid { grid-template-columns: 1fr; } }
+  .ratio-btns { display: flex; gap: 4px; }
+  .rbtn {
+    flex: 1; padding: 6px 2px; border: 1px solid var(--foam); background: #fff; color: #854d0e;
+    border-radius: 6px; font-weight: 700; font-size: 0.74rem; cursor: pointer;
+  }
+  .rbtn.active { background: var(--foam); color: #fff; }
+  .rbtn.over.active { background: var(--red); border-color: var(--red-dark); color: #fff; }
+
+  input[type="range"] { width: 100%; accent-color: var(--red); cursor: pointer; }
+
+  .banner {
+    margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.82rem;
+    font-weight: 600; border-left: 5px solid var(--blue); background: #e0f2fe; color: #0c4a6e;
+  }
+  .banner.warn { background: #fef3c7; border-left-color: var(--amber); color: #78350f; }
+  .banner.danger { background: #fee2e2; border-left-color: var(--red); color: #7f1d1d; }
+  .banner.ok { background: #dcfce7; border-left-color: var(--green); color: #14532d; }
+
+  /* Schematic */
+  .schematic svg { width: 100%; height: auto; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; }
+  .clickable { cursor: pointer; transition: filter 0.15s; }
+  .clickable:hover { filter: drop-shadow(0 0 4px rgba(2,132,199,0.75)); }
+  .flow { stroke-dasharray: 10 8; animation: move 0.55s linear infinite; }
+  @keyframes move { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+
+  /* Checklist, Inspector & Log */
+  .obj-list { margin: 0; padding-left: 18px; font-size: 0.8rem; line-height: 1.55; color: #334155; }
+  .obj-list li.done { color: var(--green); font-weight: 700; text-decoration: line-through; }
+
+  .inspector { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.45; }
+  .inspector h3 { margin: 0 0 5px 0; font-size: 0.88rem; color: var(--blue); }
+  .spec-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+  .stag { background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 5px; font-size: 0.7rem; font-weight: 700; }
+
+  .log-box {
+    max-height: 130px; overflow-y: auto; background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.73rem;
+  }
+  .log-entry { padding: 2px 0; border-bottom: 1px dashed #e2e8f0; }
+  .log-entry.err { color: var(--red); font-weight: 700; }
+  .log-entry.ok { color: var(--green); font-weight: 700; }
+
+  #banner { position:sticky; top:6px; z-index:5; margin:0 0 12px; box-shadow:0 3px 10px rgba(15,23,42,.15); }
+  .obj-list li.next { background:#fef3c7; font-weight:700; }
+  button:focus-visible, input:focus-visible { outline:3px solid #0284c7; outline-offset:2px; }
+  #btnPrime { touch-action:none; user-select:none; }
+  #trainee { padding:7px 10px; border:1px solid var(--border); border-radius:8px; }
+  @media (prefers-reduced-motion:reduce){ .flow,.estop.tripped { animation:none !important; } }
+
+  .gbox svg { max-width:100px; }
+  header { padding:8px 14px; }
+  body.assess .obj-list li.next { background:none; font-weight:400; }
+
+  /* Print A4 Training Certificate */
+  @media print {
+    body { background: #fff; padding: 0; }
+    .top-actions, .m-tabs, .controls, .foam-panel, .schematic, .inspector, #banner, button { display: none !important; }
+    .card, .m-card { box-shadow: none; border: 1px solid #94a3b8; break-inside: avoid; }
+    .log-box { max-height:none; overflow:visible; }
+    header::after { content: "SIMULATOR PRACTICE RECORD (not a competency certificate)"; display: block; font-size: 0.8rem; font-weight: 800; color: #0f172a; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🚒 Fire Tender Operator Training Platform <span class="pill">IS 950 / EN 1028</span></h1>
+    <small>Interactive Scenario-Based Pump, Foam & SOP Troubleshooting Simulator</small>
+  </div>
+  <div class="top-actions">
+    <input id="trainee" placeholder="Trainee name" aria-label="Trainee name">
+    <label style="font-size:.8rem;font-weight:700"><input type="checkbox" id="assess" onchange="document.body.classList.toggle('assess',this.checked)"> Assessment (no hints)</label>
+    <button class="btn" id="btnFixCoupling" style="display:none; background:#0284c7; color:#fff;">🔧 Tighten Suction Coupling</button>
+    <button class="btn" id="soundBtn">🔊 Audio: ON</button>
+    <button class="btn primary" onclick="window.print()">🖨️ Print A4 Report</button>
+    <button class="btn" onclick="exportRecords()">Export records</button>
+    <button class="btn" id="resetBtn">↺ Reset</button>
+    <button class="estop" id="estopBtn">🛑 E-STOP</button>
+  </div>
+</header>
+
+<!-- MISSION SELECTOR & LIVE HUD -->
+<div class="mission-bar">
+  <div class="m-card">
+    <div class="m-tabs">
+      <button class="mtab active" data-m="sandbox">🧪 Free Sandbox</button>
+      <button class="mtab" data-m="m1">🔥 M1: Warehouse (Tank→Hydrant)</button>
+      <button class="mtab" data-m="m2">🛢️ M2: Fuel Spill (3% AFFF)</button>
+      <button class="mtab" data-m="m3">🌊 M3: Static Sump + Air Leak</button>
+      <button class="mtab" data-m="m4">⚠️ M4: Overheat & Cavitation</button>
+      <button class="mtab" data-m="m5">🚱 M5: Hydrant Failure</button>
+      <button class="mtab" data-m="m6">🍂 M6: Blocked Strainer</button>
+      <button class="mtab" data-m="m7">💥 M7: Burst Hose</button>
+    </div>
+    <div class="m-desc" id="missionDesc">
+      <b>Free Sandbox Mode:</b> Full control over all valves, hydrant, static sump drafting, AFFF foam, and fault scenarios. Click any component on the schematic to inspect its specs.
+    </div>
+  </div>
+
+  <div class="m-card hud-grid">
+    <div class="fire-box">
+      <div style="display:flex; justify-content:space-between; font-size:0.74rem; font-weight:800;">
+        <span id="fireLabel">🔥 FIRE STATUS: STANDBY</span>
+        <span id="firePct">0%</span>
+      </div>
+      <div class="fire-bar-wrap"><div class="fire-bar" id="fireBar" style="width:0%"></div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="hudScore" style="color:#16a34a;">100</div>
+      <div class="stat-lbl">SOP Score</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="hudTime">00:00</div>
+      <div class="stat-lbl">Mission Time</div>
+    </div>
+  </div>
+</div>
+
+<div class="banner" id="banner" role="status">Select a Mission above to begin graded training, or operate freely in Sandbox Mode.</div>
+
+<div class="grid">
+  <!-- LEFT: CONSOLE & CONTROLS -->
+  <div>
+    <div class="card">
+      <h2>
+        <span>1. Calibrated Instrument Cluster</span>
+        <span id="flowBadge" style="font-size:0.74rem; color:#0284c7;">Net Tank: 0 L/min | Discharge: 0 L/min</span>
+      </h2>
+
+      <div class="gauges">
+        <div class="gbox"><svg id="gVac" viewBox="0 0 160 135"></svg><div class="gval" id="vVac">0.0 bar</div><div class="glbl">Compound / Inlet</div></div>
+        <div class="gbox"><svg id="gPress" viewBox="0 0 160 135"></svg><div class="gval" id="vPress">0.0 bar</div><div class="glbl">Delivery Pressure</div></div>
+        <div class="gbox"><svg id="gRpm" viewBox="0 0 160 135"></svg><div class="gval" id="vRpm">800 RPM</div><div class="glbl">Engine Speed</div></div>
+        <div class="gbox"><svg id="gTemp" viewBox="0 0 160 135"></svg><div class="gval" id="vTemp">32 °C</div><div class="glbl">Pump Casing Temp</div></div>
+      </div>
+
+      <div style="font-size:.76rem;margin-bottom:10px"><label>Hose lengths on #1 (30 m each, friction is approximate) <select id="hoses"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option></select></label><div id="figs" style="font-weight:700;margin-top:4px"></div></div>
+      <div class="tanks-row">
+        <div class="bar-wrap"><div class="bar-fill bar-water" id="barWater" style="width:100%"></div><div class="bar-lbl"><span>WATER TANK</span><span id="txtWater">4,500 / 4,500 L</span></div></div>
+        <div class="bar-wrap"><div class="bar-fill bar-foam" id="barFoam" style="width:100%"></div><div class="bar-lbl"><span>3% AFFF FOAM</span><span id="txtFoam">500 L</span></div></div>
+      </div>
+
+      <div class="interlocks">
+        <span>Interlocks:</span>
+        <label><input type="checkbox" id="chkBrake" checked> Brake ON</label>
+        <label><input type="checkbox" id="chkNeutral" checked> Neutral</label>
+        <span style="margin-left:auto;">Supply: <b id="txtMode" style="color:#0284c7;">NONE</b> | Primer Heat: <b id="txtPrimeHeat" style="color:#b45309;">0%</b></span>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>1. PTO Engage</span><span id="stPto">OFF</span></div>
+          <div class="ctrl-sub">Transfers engine drive to pump shaft.</div></div>
+          <button class="sw red" id="btnPto">ENGAGE PTO</button>
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>2. Tank-to-Pump</span><span id="stT2p">CLOSED</span></div>
+          <div class="ctrl-sub">Gravity-floods pump (no primer needed).</div></div>
+          <button class="sw" id="btnT2p">OPEN T2P</button>
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>3. Hydrant Supply</span><span id="stHyd">OFF</span></div>
+          <div class="ctrl-sub">Direct 3.5 bar inlet (works at 0 L tank).</div></div>
+          <button class="sw blue" id="btnHyd">CONNECT HYDRANT</button>
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>4. Static Sump</span><span id="stDraft">OFF</span></div>
+          <div class="ctrl-sub">Pond/sump suction (requires Primer).</div></div>
+          <button class="sw blue" id="btnDraft">CONNECT SUMP</button>
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>5. Primer Lever</span><span id="stPrime">IDLE</span></div>
+          <div class="ctrl-sub">Hold for Static Sump drafting (trips at about 14s).</div></div>
+          <button class="sw warn" id="btnPrime">HOLD TO PRIME</button>
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>6. Throttle (RPM)</span><span id="stRpm" style="color:#dc2626;">800</span></div>
+          <div class="ctrl-sub">Pressure ∝ RPM². Watch dead-head heat!</div></div>
+          <input type="range" id="rngRpm" min="800" max="2800" step="50" value="800">
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>7. Delivery #1</span><span id="stD1">CLOSED</span></div>
+          <div class="ctrl-sub">63 mm hose line (~600 L/min @ 7 bar).</div></div>
+          <button class="sw" id="btnD1">OPEN OUTLET #1</button>
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>8. Roof Monitor</span><span id="stD2">CLOSED</span></div>
+          <div class="ctrl-sub">Deck gun (~1,200 L/min @ 7 bar).</div></div>
+          <button class="sw" id="btnD2">OPEN MONITOR</button>
+        </div>
+        <div class="ctrl">
+          <div><div class="ctrl-head"><span>9. Tank Fill / Cool</span><span id="stFill">CLOSED</span></div>
+          <div class="ctrl-sub">Refills tank OR cools pump casing.</div></div>
+          <button class="sw blue" id="btnFill">OPEN TANK FILL</button>
+        </div>
+      </div>
+
+      <!-- FOAM SECTION -->
+      <div class="foam-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+          <b style="font-size:0.79rem; color:#854d0e;">🫧 AFFF FOAM PROPORTIONER (Loaded: 3% AFFF Concentrate)</b>
+          <span id="foamStatus" style="font-size:0.74rem; font-weight:700; color:#854d0e;">STANDBY (Water Only)</span>
+        </div>
+        <div class="foam-grid">
+          <div class="ctrl" style="background:#fff;">
+            <div class="ctrl-head"><span>Foam Master Valve</span><span id="stFoam">OFF</span></div>
+            <div class="ctrl-sub">Needs ≥ 5 bar delivery pressure.</div>
+            <button class="sw foam" id="btnFoam">ENABLE FOAM</button>
+          </div>
+          <div class="ctrl" style="background:#fff;">
+            <div class="ctrl-head"><span>Metering Dial</span><span id="stRatio">3%</span></div>
+            <div class="ctrl-sub">3% = Optimal | 6% = Over-mixed.</div>
+            <div class="ratio-btns">
+              <button class="rbtn" data-r="1">1%</button>
+              <button class="rbtn active" data-r="3">3%</button>
+              <button class="rbtn over" data-r="6">6% (Over)</button>
+            </div>
+          </div>
+          <div class="ctrl" style="background:#fff;">
+            <div class="ctrl-head"><span>Foam Flush Valve</span><span id="stFlush">CLOSED</span></div>
+            <div class="ctrl-sub">Mandatory 3s flush after foam ops.</div>
+            <button class="sw blue" id="btnFlush">FLUSH SYSTEM</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: MISSION OBJECTIVES, SCHEMATIC, INSPECTOR & AUDIT LOG -->
+  <div>
+    <div class="card">
+      <div id="result" style="font-weight:800"></div>
+      <h2>2. Live Mission Objectives & SOP Checklist</h2>
+      <ul class="obj-list" id="objList">
+        <li>Explore controls freely or select <b>Mission 1–4</b> above for graded real-world emergency training.</li>
+      </ul>
+    </div>
+
+    <div class="card schematic">
+      <h2>3. Interactive Cutaway Schematic <span style="font-size:0.7rem; color:#0284c7;">(Click any part for specs)</span></h2>
+      <svg viewBox="0 0 520 260">
+        <g class="clickable" onclick="inspect('waterTank')">
+          <rect x="16" y="22" width="98" height="160" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+          <rect id="svgWater" x="19" y="25" width="92" height="154" rx="5" fill="#38bdf8" opacity="0.8"/>
+          <text x="65" y="100" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">WATER TANK</text>
+          <text id="svgTankL" x="65" y="115" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">4500 L</text>
+        </g>
+        <g class="clickable" onclick="inspect('foamTank')">
+          <rect x="130" y="22" width="66" height="82" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.5"/>
+          <rect id="svgFoam" x="133" y="25" width="60" height="76" rx="4" fill="#facc15" opacity="0.85"/>
+          <text x="163" y="61" text-anchor="middle" font-size="9.5" font-weight="800" fill="#713f12">3% AFFF</text>
+          <text id="svgFoamL" x="163" y="75" text-anchor="middle" font-size="9" font-weight="700" fill="#713f12">500 L</text>
+        </g>
+        <path d="M 163 104 L 163 132 L 250 132" stroke="#cbd5e1" stroke-width="8" fill="none" stroke-linejoin="round"/>
+        <path id="pFoam" d="M 163 104 L 163 132 L 250 132" stroke="#eab308" stroke-width="5" fill="none" stroke-linejoin="round" opacity="0"/>
+        <g class="clickable" onclick="inspect('proportioner')">
+          <rect x="200" y="120" width="46" height="22" rx="4" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+          <text x="223" y="134" text-anchor="middle" font-size="8" font-weight="800" fill="#713f12">INDUCTOR</text>
+        </g>
+        <path d="M 285 132 L 285 42 L 114 42" stroke="#cbd5e1" stroke-width="9" fill="none" stroke-linejoin="round"/>
+        <path id="pFill" d="M 285 132 L 285 42 L 114 42" stroke="#0284c7" stroke-width="5" fill="none" stroke-linejoin="round" opacity="0"/>
+        <path d="M 114 165 L 245 165" stroke="#cbd5e1" stroke-width="15" fill="none"/>
+        <path id="pT2p" d="M 114 165 L 245 165" stroke="#0284c7" stroke-width="8" fill="none" opacity="0"/>
+        <g class="clickable" onclick="inspect('t2p')">
+          <rect x="148" y="151" width="38" height="28" rx="4" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+          <text x="167" y="168" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a">T2P</text>
+        </g>
+        <path d="M 210 234 L 210 165" stroke="#cbd5e1" stroke-width="13" fill="none"/>
+        <path id="pHyd" d="M 210 234 L 210 165" stroke="#0ea5e9" stroke-width="7" fill="none" opacity="0"/>
+        <g class="clickable" onclick="inspect('hydrant')">
+          <rect x="155" y="228" width="110" height="22" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="210" y="242" text-anchor="middle" font-size="8" font-weight="800" fill="#0369a1">HYDRANT / SUMP INLET</text>
+        </g>
+        <g class="clickable" onclick="inspect('primer')">
+          <rect x="305" y="68" width="58" height="26" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="334" y="84" text-anchor="middle" font-size="9" font-weight="800" fill="#92400e">PRIMER</text>
+        </g>
+        <path d="M 334 94 L 334 136 L 310 152" stroke="#cbd5e1" stroke-width="6" fill="none"/>
+        <path id="pPrime" d="M 334 94 L 334 136 L 310 152" stroke="#f59e0b" stroke-width="4" fill="none" opacity="0"/>
+        <g class="clickable" onclick="inspect('pump')">
+          <circle id="pumpBody" cx="285" cy="165" r="36" fill="#e2e8f0" stroke="#334155" stroke-width="4"/>
+          <g id="impeller" transform="rotate(0 285 165)">
+            <line x1="262" y1="165" x2="308" y2="165" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+            <line x1="285" y1="142" x2="285" y2="188" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <circle cx="285" cy="165" r="8" fill="#dc2626"/>
+          <text x="285" y="215" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">CENTRIFUGAL PUMP</text>
+        </g>
+        <path d="M 321 165 L 390 165 L 390 109 L 478 109" stroke="#cbd5e1" stroke-width="13" fill="none" stroke-linejoin="round"/>
+        <path id="pD1" d="M 321 165 L 390 165 L 390 109 L 478 109" stroke="#0ea5e9" stroke-width="7" fill="none" stroke-linejoin="round" opacity="0"/>
+        <g class="clickable" onclick="inspect('delivery')">
+          <text x="475" y="97" text-anchor="end" font-size="9" font-weight="800" fill="#0f172a">OUTLET #1</text>
+          <text id="sp1" x="485" y="113" font-size="15" opacity="0">💧</text>
+        </g>
+        <path d="M 390 165 L 478 165" stroke="#cbd5e1" stroke-width="13" fill="none"/>
+        <path id="pD2" d="M 390 165 L 478 165" stroke="#0284c7" stroke-width="7" fill="none" opacity="0"/>
+        <g class="clickable" onclick="inspect('monitor')">
+          <text x="475" y="184" text-anchor="end" font-size="9" font-weight="800" fill="#0f172a">MONITOR</text>
+          <text id="sp2" x="485" y="170" font-size="15" opacity="0">💧</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h2>4. Component Specs & Operator Audit Log</h2>
+      <div class="inspector" id="inspectorBox" style="margin-bottom:10px;">
+        <h3>Click any schematic component to inspect specs</h3>
+        <div class="spec-tags"><span class="stag">IS 950 / EN 1028</span><span class="stag">IS 4989 AFFF</span></div>
+        Inspect operating limits, Venturi thresholds, and safety interlocks.
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SPECS = {
+  waterTank:{ title:"Onboard Water Tank (4,500 L)", tags:["IS 950","Gravity-Fed","SS 304"], body:"Mounted above pump; opening T2P gravity-floods casing automatically. Close T2P if tank hits 0 L and switch to Hydrant." },
+  foamTank:{ title:"3% AFFF Foam Tank (500 L)", tags:["IS 4989","3% AFFF","SS 316L"], body:"Use 3% dial for hydrocarbon Class-B fires. Setting 6% over-proportions foam (2× waste, poor expansion). Always flush after use." },
+  proportioner:{ title:"Around-the-Pump Foam Inductor", tags:["Venturi","Min 5 bar"], body:"Requires ≥ 5 bar delivery pressure to draw AFFF concentrate into the discharge stream." },
+  pump:{ title:"Centrifugal Fire Pump", tags:["EN 1028 / IS 950","2,250 LPM @ 7 bar"], body:"Pressure ∝ RPM². Dead-heading at high RPM with closed outlets boils casing water (>80 °C) and damages mechanical seals." },
+  primer:{ title:"Vacuum Primer", tags:["Static Drafting","Max 30–45s"], body:"Required for drafting from lower static sumps/ponds. Continuous priming >15s (training scale) trips thermal protection." },
+  t2p:{ title:"Tank-to-Pump Valve", tags:["100 mm","Gravity Flood"], body:"Keep CLOSED when running directly off a Hydrant with an empty tank to prevent air draw or backflow." },
+  hydrant:{ title:"Hydrant / Static Sump Inlet", tags:["100 mm","3.5 bar Hydrant"], body:"Allows direct pressurized pumping even at 0 L tank, or simultaneous firefighting + tank refilling." },
+  delivery:{ title:"63 mm Delivery Outlet #1", tags:["IS 903","600 L/min"], body:"Primary attack hose line. Open slowly to prevent water hammer." },
+  monitor:{ title:"Roof Monitor", tags:["1,200 L/min","High Volume"], body:"Master stream; connect Hydrant for sustained operation." }
+};
+function inspect(k){ const d=SPECS[k]; if(!d)return; $('inspectorBox').innerHTML=`<h3>${d.title}</h3><div class="spec-tags">${d.tags.map(t=>`<span class="stag">${t}</span>`).join('')}</div>${d.body}`; }
+
+function buildGauge(svgId, min, max, step, redStart, unit, negZone=false) {
+  const svg = document.getElementById(svgId), cx=80, cy=78, r=56, sA=-135, eA=135;
+  const v2d = v => sA + ((v-min)/(max-min))*(eA-sA);
+  const pol = (deg, rad) => { const a=(deg-90)*Math.PI/180; return [cx+rad*Math.cos(a), cy+rad*Math.sin(a)]; };
+  const arc = (v1,v2,c) => { const [x1,y1]=pol(v2d(v1),r-5),[x2,y2]=pol(v2d(v2),r-5); return `<path d="M ${x1} ${y1} A ${r-5} ${r-5} 0 ${(v2d(v2)-v2d(v1))>180?1:0} 1 ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="6"/>`; };
+  let h = `<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#cbd5e1"/>`;
+  h += negZone ? arc(min,0,'#38bdf8')+arc(0,redStart,'#22c55e')+arc(redStart,max,'#ef4444') : arc(min,redStart,'#22c55e')+arc(redStart,max,'#ef4444');
+  for(let v=min; v<=max+0.001; v+=step){
+    const d=v2d(v), [x1,y1]=pol(d,r-10), [x2,y2]=pol(d,r-2), [tx,ty]=pol(d,r-20);
+    h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#334155" stroke-width="1.6"/><text x="${tx}" y="${ty+3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155">${v}</text>`;
+  }
+  h += `<text x="${cx}" y="${cy+26}" text-anchor="middle" font-size="8" font-weight="700" fill="#64748b">${unit}</text><g id="${svgId}_n" transform="rotate(${sA} ${cx} ${cy})"><line x1="${cx}" y1="${cy+10}" x2="${cx}" y2="${cy-r+12}" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="5.5" fill="#1e293b"/>`;
+  svg.innerHTML = h;
+  return val => document.getElementById(svgId+'_n').setAttribute('transform', `rotate(${v2d(Math.max(min,Math.min(max,val)))} ${cx} ${cy})`);
+}
+const setGVac = buildGauge('gVac',-1,10,1,7,'BAR',true);
+const setGPress = buildGauge('gPress',0,16,2,12,'BAR');
+const setGRpm = buildGauge('gRpm',0,3000,500,2500,'RPM');
+const setGTemp = buildGauge('gTemp',20,120,20,80,'°C');
+
+const $ = id => document.getElementById(id);
+
+const done = {};
+let flashMsg='', flashUntil=0;
+const flash = m => { flashMsg=m; flashUntil=S.tick+80; };
+const S = {
+  started:false, pen:{},
+  mission:'sandbox', score:100, elapsed:0, fire:0, fireType:'none', completed:false,
+  pto:false, t2p:false, hyd:false, draft:false, fill:false, d1:false, d2:false,
+  foam:false, foamRatio:3, flush:false, foamDirty:false, flushTimer:0,
+  priming:false, draftPrimed:false, estop:false,
+  rpm:800, tank:4500, maxTank:4500, foamTank:500, maxFoam:500,
+  press:0, vac:0, temp:32, primeHeat:0, primeTripped:false,
+  fault:null, angle:0, sound:true, lastPenTick:0, tick:0
+};
+
+// Audio
+let ctx=null, osc=null, gain=null;
+function initAudio(){ if(!S.sound)return; if(!ctx){ ctx=new(window.AudioContext||window.webkitAudioContext)(); osc=ctx.createOscillator(); gain=ctx.createGain(); const flt=ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=210; osc.type='sawtooth'; osc.frequency.value=48; gain.gain.value=0; osc.connect(flt); flt.connect(gain); gain.connect(ctx.destination); osc.start(); } if(ctx.state==='suspended')ctx.resume(); }
+function beep(f=290,d=0.06,t='square'){ if(!S.sound)return; initAudio(); const o=ctx.createOscillator(),g=ctx.createGain(); o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.06,ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+d); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+d); }
+
+function logEvent(msg, cls='') {
+  const t = new Date().toLocaleTimeString('en-IN', {hour12:false});
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + cls;
+  div.textContent = `[${t}] ${msg}`;
+  $('logBox').prepend(div);
+}
+
+function penalize(pts, reason) {
+  if (S.completed || S.tick - (S.pen[reason] ?? -999) < 200) return; // each rule: once per 10s
+  S.pen[reason] = S.tick;
+  flash(`-${pts} points: ${reason}`);
+  S.score = Math.max(0, S.score - pts);
+  logEvent(`VIOLATION (-${pts} pts): ${reason}`, 'err');
+}
+
+function loadMission(m) {
+  Object.assign(S, {
+    mission:m, started:false, pen:{}, flushTimer:0, angle:0, score:100, elapsed:0, completed:false,
+    pto:false, t2p:false, hyd:false, draft:false, fill:false, d1:false, d2:false,
+    foam:false, foamRatio:3, flush:false, foamDirty:false, flushTimer:0,
+    priming:false, draftPrimed:false, estop:false, rpm:800, tank:4500, foamTank:500,
+    press:0, vac:0, temp:32, primeHeat:0, primeTripped:false, fault:null
+  });
+  $('logBox').innerHTML = '';
+  for (const k in done) delete done[k];
+  flashUntil = 0;
+  $('chkBrake').checked = $('chkNeutral').checked = true;
+  document.querySelectorAll('.mtab').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+  document.querySelectorAll('.rbtn').forEach(b => b.classList.toggle('active', Number(b.dataset.r) === 3));
+
+  if (m === 'sandbox') {
+    S.fire = 0; S.fireType = 'none';
+    $('missionDesc').innerHTML = '<b>Free Sandbox Mode:</b> Experiment freely with all controls, foam mixing, hydrant transitions, and static drafting.';
+    logEvent('Loaded Free Sandbox Mode.');
+  } else if (m === 'm1') {
+    S.fire = 100; S.fireType = 'A'; S.tank = 1200; // low tank forces hydrant transition!
+    $('missionDesc').innerHTML = '<b>Mission 1 (Class-A Warehouse Fire):</b> Tank is low (1,200 L). Establish ≥ 6 bar attack, connect <b>Hydrant</b>, open <b>Tank Fill</b> while spraying, and extinguish the fire.';
+    logEvent('MISSION 1 STARTED: Warehouse Class-A Fire (Tank at 1,200 L).', 'ok');
+  } else if (m === 'm2') {
+    S.fire = 100; S.fireType = 'B';
+    $('missionDesc').innerHTML = '<b>Mission 2 (Class-B Fuel Tanker Spill):</b> Plain water will NOT extinguish fuel! Build ≥ 6 bar, mix <b>3% AFFF Foam</b> (do NOT over-mix at 6%), extinguish fire, then <b>Flush Foam</b> for 3s.';
+    logEvent('MISSION 2 STARTED: Class-B Hydrocarbon Spill — 3% AFFF Required.', 'ok');
+  } else if (m === 'm3') {
+    S.fire = 100; S.fireType = 'A'; S.tank = 0; S.draft = true; S.fault = 'air';
+    $('missionDesc').innerHTML = '<b>Mission 3 (Rural Static Sump Drafting):</b> Tank is empty (0 L) and no hydrant exists. Seal the <b>Suction Air Leak</b>, hold <b>Primer</b> to draft from Sump, and extinguish the fire.';
+    logEvent('MISSION 3 STARTED: Static Sump Drafting with Suction Air Leak!', 'err');
+  } else if (m === 'm4') {
+    S.fire = 0; S.fireType = 'none'; S.pto = true; S.t2p = true; S.rpm = 2700; S.temp = 88; S.fault = 'heat';
+    $('missionDesc').innerHTML = '<b>Mission 4 (Emergency Overheat Recovery):</b> Pump was left dead-headed at 2,700 RPM (88 °C)! Follow SOP: open <b>Tank Fill / Outlet</b> and drop Throttle to idle until casing cools &lt; 60 °C.';
+    logEvent('MISSION 4 STARTED: Critical Dead-Head Overheat (88 °C)!', 'err');
+  }
+  Object.assign(S,{lost:false,blocked:false,burst:false,critical:'',saved:false,wet:0});
+  const X={m5:'<b>Mission 5:</b> Attack a Class-A fire from the hydrant. Be ready for the supply to fail.',
+    m6:'<b>Mission 6:</b> Draft from a sump (tank empty). Watch the inlet gauge. If suction is lost: idle, close outlets, clear the strainer, prime again.',
+    m7:'<b>Mission 7:</b> Attack with Outlet #1. If the hose bursts: reduce throttle, close that outlet, continue with the monitor.'};
+  if (X[m]) { S.fire=100; S.fireType='A'; $('missionDesc').innerHTML=X[m];
+    if(m==='m5') S.hyd=true;
+    if(m==='m6'){ S.tank=0; S.draft=true; } }
+  syncUI();
+}
+
+function syncUI(){
+  $('btnPto').classList.toggle('on',S.pto); $('stPto').textContent=S.pto?'ON':'OFF';
+  $('btnT2p').classList.toggle('on',S.t2p); $('stT2p').textContent=S.t2p?'OPEN':'CLOSED';
+  $('btnHyd').classList.toggle('on',S.hyd); $('stHyd').textContent=S.hyd?'3.5 BAR':'OFF';
+  $('btnDraft').classList.toggle('on',S.draft); $('stDraft').textContent=S.draft?(S.draftPrimed?'PRIMED':'NEEDS PRIME'):'OFF';
+  $('btnFill').classList.toggle('on',S.fill); $('stFill').textContent=S.fill?'OPEN':'CLOSED';
+  $('btnD1').classList.toggle('on',S.d1); $('stD1').textContent=S.d1?'OPEN':'CLOSED';
+  $('btnD2').classList.toggle('on',S.d2); $('stD2').textContent=S.d2?'OPEN':'CLOSED';
+  $('btnFoam').classList.toggle('on',S.foam); $('stFoam').textContent=S.foam?'ON':'OFF';
+  $('btnFlush').classList.toggle('on',S.flush); $('stFlush').textContent=S.flush?'FLUSHING':'CLOSED';
+  $('stRatio').textContent=S.foamRatio+'%'; $('stRpm').textContent=S.rpm; $('rngRpm').value=S.rpm;
+  $('estopBtn').classList.toggle('tripped',S.estop); $('estopBtn').textContent=S.estop?'⚠️ RESET E-STOP':'🛑 E-STOP';
+  $('btnFixCoupling').style.display = (S.fault==='air'||S.fault==='blocked')?'inline-block':'none';
+  $('btnFixCoupling').textContent = S.fault==='blocked' ? '🧹 Clear strainer' : '🔧 Tighten Suction Coupling';
+}
+
+document.querySelectorAll('.mtab').forEach(b => b.onclick = () => { beep(440,0.05); loadMission(b.dataset.m); });
+$('soundBtn').onclick = () => { S.sound=!S.sound; $('soundBtn').textContent=S.sound?'🔊 Audio: ON':'🔇 Audio: OFF'; if(!S.sound&&gain)gain.gain.value=0; };
+$('resetBtn').onclick = () => { beep(420,0.08); loadMission(S.mission); };
+$('estopBtn').onclick = () => { S.estop=!S.estop; if(S.estop){beep(150,0.35,'sawtooth');S.pto=false;S.priming=false;S.rpm=800;logEvent('EMERGENCY STOP TRIGGERED','err');}else{beep(520,0.1);logEvent('E-Stop Reset.');} syncUI(); };
+
+$('btnPto').onclick = () => {
+  if(S.estop){ flash('Reset the E-Stop first.'); return beep(140,0.2); }
+  if(!S.pto && S.rpm>1000){ beep(140,0.25); penalize(5,'PTO engage attempted above idle. Lower throttle first'); return; }
+  if(!S.pto && (!$('chkBrake').checked || !$('chkNeutral').checked)){ beep(140,0.25); penalize(5,'Attempted PTO engage without Brake/Neutral interlock'); return; }
+  beep(); S.pto=!S.pto; if(!S.pto)S.rpm=800; logEvent(`PTO ${S.pto?'ENGAGED':'DISENGAGED'}`); syncUI();
+};
+$('btnT2p').onclick = () => { beep(); S.t2p=!S.t2p; logEvent(`Tank-to-Pump ${S.t2p?'OPENED':'CLOSED'}`); syncUI(); };
+$('btnHyd').onclick = () => { if(S.lost){ flash('Hydrant has failed. Use tank water.'); return; } if(S.mission==='m3'||S.mission==='m6'){ flash('This site has no hydrant. Draft from the sump.'); return beep(140,0.2); } beep(); S.hyd=!S.hyd; if(S.hyd)S.draft=false; logEvent(`Hydrant Supply ${S.hyd?'CONNECTED':'DISCONNECTED'}`); syncUI(); };
+$('btnDraft').onclick = () => { beep(); S.draft=!S.draft; if(S.draft){S.hyd=false;} S.draftPrimed=false; logEvent(`Static Sump ${S.draft?'CONNECTED':'DISCONNECTED'}`); syncUI(); };
+$('btnFill').onclick = () => { beep(); S.fill=!S.fill; logEvent(`Tank Fill/Cool Valve ${S.fill?'OPENED':'CLOSED'}`); syncUI(); };
+$('btnD1').onclick = () => { beep(); S.d1=!S.d1; logEvent(`Delivery Outlet #1 ${S.d1?'OPENED':'CLOSED'}`); syncUI(); };
+$('btnD2').onclick = () => { beep(); S.d2=!S.d2; logEvent(`Roof Monitor ${S.d2?'OPENED':'CLOSED'}`); syncUI(); };
+$('btnFoam').onclick = () => { beep(); S.foam=!S.foam; logEvent(`Foam Master Valve ${S.foam?'ENABLED':'DISABLED'}`); syncUI(); };
+$('btnFlush').onclick = () => { beep(); S.flush=!S.flush; logEvent(`Foam Flush Valve ${S.flush?'OPENED':'CLOSED'}`); syncUI(); };
+$('rngRpm').oninput = e => { if(S.estop){ e.target.value=S.rpm; return flash('Reset the E-Stop first.'); } S.rpm=Number(e.target.value); $('stRpm').textContent=S.rpm; };
+document.querySelectorAll('.rbtn').forEach(b=>b.onclick=()=>{ beep(380,0.04); S.foamRatio=Number(b.dataset.r); document.querySelectorAll('.rbtn').forEach(x=>x.classList.toggle('active',x===b)); logEvent(`Foam Metering Dial set to ${S.foamRatio}%`); syncUI(); });
+
+const startP = () => {
+  if(S.priming) return;
+  if(S.estop||S.primeTripped||!S.pto){ flash(!S.pto?'Engage the PTO before priming.':S.estop?'Reset the E-Stop first.':'Primer is cooling. Wait.'); return beep(140,0.2); }
+  beep(360,0.06); S.priming=true; $('btnPrime').classList.add('active');
+};
+const stopP = () => { S.priming=false; $('btnPrime').classList.remove('active'); };
+$('btnPrime').addEventListener('pointerdown', e => { e.preventDefault(); startP(); });
+['pointerup','pointercancel','blur'].forEach(ev => window.addEventListener(ev, stopP));
+$('btnPrime').addEventListener('keydown', e => { if(e.key===' '||e.key==='Enter'){ e.preventDefault(); startP(); } });
+$('btnPrime').addEventListener('keyup', stopP);
+['chkBrake','chkNeutral'].forEach(id => $(id).onchange = e => {
+  if(!e.target.checked && S.pto){ S.pto=false; S.rpm=800; penalize(10,'Interlock released with PTO engaged'); syncUI(); }
+});
+document.querySelector('.grid').addEventListener('pointerdown', () => S.started=true);
+document.querySelector('.grid').addEventListener('keydown', () => S.started=true);
+$('btnFixCoupling').addEventListener('click', () => S.started=true);
+
+$('btnFixCoupling').onclick = () => { beep(560,0.1);
+  if(S.fault==='blocked'){ if(S.rpm>1000||S.d1||S.d2) return flash('Idle the engine and close outlets first.'); S.fault=null; logEvent('Strainer cleared. Prime again.','ok'); } if(S.fault==='air'){ S.fault=null; logEvent('Suction coupling tightened & gasket sealed!','ok'); } syncUI(); };
+
+// Main Simulation Loop (20 Hz)
+setInterval(() => {
+  S.tick++;
+  if (S.mission !== 'sandbox' && S.started && !S.completed) S.elapsed += 0.05;
+  const mins = String(Math.floor(S.elapsed/60)).padStart(2,'0');
+  const secs = String(Math.floor(S.elapsed%60)).padStart(2,'0');
+  $('hudTime').textContent = `${mins}:${secs}`;
+  $('hudScore').textContent = S.score;
+  $('hudScore').style.color = S.score >= 80 ? '#16a34a' : (S.score >= 50 ? '#d97706' : '#dc2626');
+
+  // 1. Primer
+  if (S.priming && S.pto && !S.primeTripped) {
+    S.primeHeat = Math.min(100, S.primeHeat + 0.35);
+    if (S.primeHeat >= 100) { S.primeTripped = true; S.priming = false; beep(150,0.4); penalize(15,'Primer overheated (held too long)'); }
+    if (S.fault === 'air' || (S.t2p && S.tank <= 0)) S.vac = Math.min(0.2, S.vac + 0.02);
+    else { S.vac = Math.min(0.85, S.vac + 0.045); if (S.draft && S.vac >= 0.55 && !S.draftPrimed) { S.draftPrimed = true; logEvent('Static Sump Primed!','ok'); } }
+  } else {
+    S.primeHeat = Math.max(0, S.primeHeat - 0.18);
+    if (S.primeHeat < 40) S.primeTripped = false;
+    S.vac = Math.max(0, S.vac - 0.04);
+  }
+  $('stPrime').textContent = S.primeTripped ? 'TRIPPED' : S.priming ? 'PRIMING' : 'IDLE';
+  $('txtPrimeHeat').textContent = Math.round(S.primeHeat) + '%';
+
+  // Scenario events
+  if (S.mission==='m5' && !S.lost && S.fire<65) { S.lost=true; S.hyd=false; logEvent('HYDRANT SUPPLY FAILED','err'); flash('Hydrant failed! Restore your water supply.'); syncUI(); }
+  if (S.mission==='m6' && !S.blocked && S.fire<65) { S.blocked=true; S.fault='blocked'; S.draftPrimed=false; logEvent('SUCTION STRAINER BLOCKED','err'); flash('Suction lost! Idle, close outlets, clear strainer.'); syncUI(); }
+  if (S.mission==='m7' && !S.burst && S.fire<65) { S.burst=true; logEvent('HOSE BURST ON OUTLET #1','err'); flash('Hose burst! Reduce throttle and close Outlet #1.'); }
+
+  // 2. Water Supply
+  const hydSupply = S.hyd, tankSupply = S.t2p && S.tank > 0, draftSupply = S.draft && S.draftPrimed && S.fault !== 'air' && S.fault !== 'blocked';
+  const hasWater = hydSupply || tankSupply || draftSupply;
+  const canPump = S.pto && !S.estop && hasWater;
+  const rpmRatio = (S.rpm - 800) / 2000;
+
+  $('txtMode').textContent = hydSupply ? (S.tank<=0?'DIRECT HYDRANT':'HYDRANT BOOST') : draftSupply ? 'STATIC DRAFT' : tankSupply ? 'GRAVITY T2P' : 'DRY';
+
+  // 3. Pressure & Cavitation
+  const isCav = canPump && S.rpm > 2450 && !hydSupply && S.d1 && S.d2;
+  let targetP = 0;
+  if (canPump) {
+    targetP = (hydSupply ? 3.5 : (draftSupply ? 0.4 : 1.0)) + Math.pow(rpmRatio, 1.65) * 11.5;
+    if (S.d1) targetP -= 1.2; if (S.d2) targetP -= 2.3; if (S.fill) targetP -= 0.7;
+    if (isCav) { targetP = targetP * 0.55 + (Math.random() - 0.5) * 1.6; penalize(5,'Pump cavitation (demand > suction)'); }
+    targetP = Math.max(0.5, targetP);
+  } else if (hydSupply) targetP = 3.5;
+  S.press += (targetP - S.press) * 0.16;
+
+  // 4. Flows
+  let inflow = ((hydSupply || draftSupply) && S.fill && S.tank < S.maxTank) ? (950 + (canPump ? rpmRatio * 450 : 0)) : 0;
+  let outflow = 0;
+  if (canPump) {
+    const pf = Math.sqrt(Math.max(0, S.press) / 7);
+    if (S.d1) outflow += 600 * pf;
+    if (S.d2) outflow += 1200 * pf;
+  }
+  const extDirect = (hydSupply || draftSupply) ? Math.min(outflow, 1400) : 0;
+  const tankDraw = (tankSupply && !hydSupply && !draftSupply) ? outflow : Math.max(0, outflow - extDirect);
+  const netLpm = inflow - tankDraw;
+  S.tank = Math.max(0, Math.min(S.maxTank, S.tank + (netLpm / 60) * 0.05 * 8));
+
+  // 5. Foam Physics
+  const foamActive = canPump && S.foam && S.foamTank > 0 && S.press >= 5.0 && (S.d1 || S.d2);
+  const foamOverMixed = foamActive && S.foamRatio === 6;
+  if (foamActive) {
+    S.foamDirty = true;
+    S.foamTank = Math.max(0, S.foamTank - ((outflow * (S.foamRatio/100)) / 60) * 0.05 * 8);
+    if (foamOverMixed) penalize(5, 'Foam over-proportioned (6% on 3% AFFF)');
+  }
+  if (!(S.flush && !S.foam && canPump && (S.d1||S.d2))) S.flushTimer = 0;
+  else if (S.foamDirty) {
+    S.flushTimer += 0.05;
+    if (S.flushTimer >= 3) { S.foamDirty = false; S.flushTimer = 0; logEvent('Foam inductor flushed cleanly!','ok'); }
+  }
+
+  // 6. Thermal Physics
+  const grace = S.mission === 'm4' && !S.started;
+  const isDeadHead = S.pto && !S.d1 && !S.d2 && !S.fill && S.rpm > 1050;
+  const isDryRun = S.pto && !hasWater && !S.priming && (!S.draft || S.rpm > 1050);
+  if (grace) {}
+  else if (isDryRun) { S.temp = Math.min(118, S.temp + 0.4 * (1 + rpmRatio)); if(S.temp>75) penalize(10,'Dry-running pump without water'); }
+  else if (isDeadHead) { S.temp = Math.min(112, S.temp + 0.25 * (0.4 + rpmRatio * 1.4)); if(S.temp>82) penalize(10,'Dead-head pump overheat (>82 °C)'); }
+  else S.temp = Math.max(30, S.temp - (S.fill || S.d1 || S.d2 ? 0.55 : 0.15));
+
+  // 7. Fire Extinguishment Physics
+  if (S.fire > 0 && !(S.burst && S.d1) && canPump && (S.d1 || S.d2) && S.press >= 4.5) {
+    if (S.fireType === 'A') {
+      S.fire = Math.max(0, S.fire - (outflow / 600) * 0.35);
+    } else if (S.fireType === 'B') {
+      if (foamActive) {
+        const eff = foamOverMixed ? 0.18 : (S.foamRatio === 3 ? 0.5 : 0.2);
+        S.fire = Math.max(0, S.fire - (outflow / 600) * eff);
+      }
+    }
+  }
+
+  const wetFuel = S.fireType==='B' && S.fire>0 && canPump && (S.d1||S.d2) && !foamActive && S.press>=4.5;
+  S.wet = wetFuel ? (S.wet||0)+1 : 0;
+  if (S.wet > 80) penalize(10,'Plain water on a fuel fire for over 4 seconds');
+
+  if (S.mission!=='sandbox' && !S.completed && !S.critical) {
+    const why = S.primeTripped ? 'primer overheated' : S.temp>100 ? 'pump above 100 °C' : S.wet>200 ? 'water on fuel for 10 s' : '';
+    if (why) { S.critical=why; logEvent('CRITICAL ERROR: '+why,'err'); flash('Critical error: '+why+'. Mission will not pass.'); }
+  }
+  const q1 = canPump && S.d1 ? 600*Math.sqrt(Math.max(0,S.press)/7) : 0;
+  const nz = Math.max(0, S.press - 0.35*Number($('hoses').value)*(q1/600)**2);
+  const mn = (l,q) => q>0 ? (l/q).toFixed(1)+' min' : '-';
+  $('figs').textContent = `Outlet #1 nozzle pressure ${q1?nz.toFixed(1):'0.0'} bar | Nozzle reaction ${Math.round(0.236*q1*Math.sqrt(nz))} N | Tank water left at this flow ${mn(S.tank,outflow)} (real time) | Foam left ${mn(S.foamTank,foamActive?outflow*S.foamRatio/100:0)}`;
+
+  // 8. Mission Objectives & Completion
+  const ol = $('objList');
+  const water = canPump && (S.d1 || S.d2);
+  const M = {
+    m1: [['Discharge water at 6 bar or more', water && S.press >= 6],
+         ['Connect Hydrant and open Tank Fill while spraying', water && S.hyd && S.fill],
+         ['Extinguish the warehouse fire', S.fire <= 0]],
+    m2: [['Apply 3% AFFF foam at 5 bar or more', foamActive && S.foamRatio === 3],
+         ['Extinguish the fuel spill', S.fire <= 0],
+         ['Foam OFF, then flush with an outlet open for 3 seconds', S.fire <= 0 && !S.foam && !S.foamDirty]],
+    m3: [['Tighten the suction coupling', S.fault !== 'air'],
+         ['Engage PTO and hold Primer until primed', S.draftPrimed],
+         ['Extinguish the rural fire', S.fire <= 0]],
+    m5: [['Attack from the hydrant at 6 bar or more', water && S.hyd && S.press>=6],
+         ['After the failure, open Tank-to-Pump', S.lost && S.t2p],
+         ['Extinguish the fire', S.fire<=0]],
+    m6: [['Prime from the sump and discharge water', water && S.draftPrimed],
+         ['After blockage: idle, close outlets, clear strainer', S.blocked && S.fault!=='blocked'],
+         ['Prime again and extinguish the fire', S.fire<=0]],
+    m7: [['Attack with Outlet #1', water && S.d1],
+         ['After burst: 1,200 RPM or less and close Outlet #1', S.burst && !S.d1 && S.rpm<=1200],
+         ['Continue with the roof monitor', S.burst && water && S.d2 && !S.d1],
+         ['Extinguish the fire', S.fire<=0]],
+    m4: [['Open Tank Fill or an outlet to circulate water', S.started && (S.fill || S.d1 || S.d2)],
+         ['Drop throttle to 1,000 RPM or less', S.rpm <= 1000],
+         ['Cool the pump casing below 60 °C', S.temp < 60]]
+  }[S.mission];
+  if (M) {
+    M.forEach(([,ok], i) => { if (ok) done[i] = true; });
+    const next = M.findIndex((_, i) => !done[i]);
+    S.nextStep = next < 0 ? '' : M[next][0];
+    const html = M.map(([t], i) => `<li class="${done[i]?'done':i===next?'next':''}">${t}</li>`).join('');
+    if (ol.dataset.h !== html) { ol.innerHTML = html; ol.dataset.h = html; }
+    if (next < 0 && !S.completed) { S.completed = true; if (S.mission==='m4') S.fault = null; beep(660,0.2); logEvent(`${S.mission.toUpperCase()} finished. Score ${S.score}/100`, S.score>=80?'ok':'err'); }
+  } else { ol.innerHTML = '<li>Sandbox mode. Select M1 to M4 for graded scenarios.</li>'; ol.dataset.h=''; }
+  const pass = S.score>=80 && !S.critical;
+  if (S.completed && !S.saved) { S.saved=true; const a=records(); a.push([new Date().toLocaleString('en-IN'),$('trainee').value||'(no name)',S.mission,S.score,Math.round(S.elapsed),pass?'PASS':'NOT PASSED',S.critical]); try{localStorage.setItem('ftRecords',JSON.stringify(a));}catch(e){} }
+  $('result').textContent = S.completed ? `${S.mission.toUpperCase()}: ${pass?'PASS':'NOT PASSED'} (${S.score}/100, pass mark 80) ${$('trainee').value}` : '';
+
+  // Audio
+  if (gain && S.sound) {
+    gain.gain.setTargetAtTime(S.pto ? 0.03 + rpmRatio * 0.05 : 0, ctx.currentTime, 0.06);
+    osc.frequency.setTargetAtTime(45 + rpmRatio * 95 + (S.priming ? 35 : 0) + (isCav ? Math.random()*25 : 0), ctx.currentTime, 0.05);
+  }
+
+  // Gauges & Visuals
+  const inletVal = hydSupply ? 3.5 : (S.priming ? -S.vac : (draftSupply ? -0.45 : (isCav ? -0.65 : 0)));
+  setGVac(inletVal); $('vVac').textContent = `${inletVal.toFixed(1)} bar`;
+  setGPress(S.press); $('vPress').textContent = `${S.press.toFixed(1)} bar`;
+  setGRpm(S.pto ? S.rpm : 0); $('vRpm').textContent = `${S.pto ? S.rpm : 0} RPM`;
+  setGTemp(S.temp); $('vTemp').textContent = `${Math.round(S.temp)} °C`;
+  $('pumpBody').setAttribute('fill', S.temp > 75 ? '#fecaca' : '#e2e8f0');
+
+  $('fireBar').style.width = Math.round(S.fire) + '%';
+  $('firePct').textContent = Math.round(S.fire) + '%';
+  $('fireLabel').textContent = S.fireType === 'none' ? '🔥 FIRE: NONE' : (S.fire <= 0 ? '✅ FIRE EXTINGUISHED!' : `🔥 CLASS-${S.fireType} FIRE ACTIVE`);
+
+  const wp = Math.round((S.tank / S.maxTank) * 100);
+  $('barWater').style.width = wp + '%'; $('txtWater').textContent = `${Math.round(S.tank).toLocaleString()} / 4,500 L`;
+  $('svgTankL').textContent = Math.round(S.tank) + ' L';
+  $('svgWater').setAttribute('height', 154 * (wp/100)); $('svgWater').setAttribute('y', 25 + 154 * (1 - wp/100));
+
+  const fp = Math.round((S.foamTank / S.maxFoam) * 100);
+  $('barFoam').style.width = fp + '%'; $('txtFoam').textContent = `${Math.round(S.foamTank)} L`;
+  $('svgFoamL').textContent = Math.round(S.foamTank) + ' L';
+  $('svgFoam').setAttribute('height', 76 * (fp/100)); $('svgFoam').setAttribute('y', 25 + 76 * (1 - fp/100));
+  $('flowBadge').textContent = `Net Tank: ${netLpm>=0?'+':''}${Math.round(netLpm)} L/min | Discharge: ${Math.round(outflow)} L/min`;
+
+  if (S.pto) { S.angle = (S.angle + S.rpm / 110) % 360; $('impeller').setAttribute('transform', `rotate(${S.angle} 285 165)`); }
+
+  const disColor = foamOverMixed ? '#b45309' : (foamActive ? '#eab308' : '#0ea5e9');
+  $('pT2p').setAttribute('opacity', tankSupply?'1':'0'); $('pT2p').classList.toggle('flow', canPump && tankDraw > 0);
+  $('pHyd').setAttribute('opacity', (hydSupply||draftSupply)?'1':'0'); $('pHyd').classList.toggle('flow', (hydSupply||draftSupply) && (S.fill||outflow>0));
+  $('pFill').setAttribute('opacity', (hydSupply||draftSupply||(canPump&&S.fill))&&S.fill?'1':'0'); $('pFill').classList.toggle('flow', S.fill && (hydSupply||canPump));
+  $('pPrime').setAttribute('opacity', S.priming&&S.pto?'1':'0'); $('pPrime').classList.toggle('flow', S.priming&&S.pto);
+  $('pFoam').setAttribute('opacity', foamActive?'1':'0'); $('pFoam').classList.toggle('flow', foamActive);
+  $('pD1').setAttribute('stroke', disColor); $('pD1').setAttribute('opacity', canPump&&S.d1?'1':'0'); $('pD1').classList.toggle('flow', canPump&&S.d1);
+  $('sp1').setAttribute('opacity', canPump&&S.d1?'1':'0'); $('sp1').textContent = foamOverMixed ? '⚠️🫧' : (foamActive ? '🫧' : '💧');
+  $('pD2').setAttribute('stroke', disColor); $('pD2').setAttribute('opacity', canPump&&S.d2?'1':'0'); $('pD2').classList.toggle('flow', canPump&&S.d2);
+  $('sp2').setAttribute('opacity', canPump&&S.d2?'1':'0'); $('sp2').textContent = foamOverMixed ? '⚠️🫧' : (foamActive ? '🫧' : '💧');
+
+  // Foam & Main Banner
+  const fs = $('foamStatus'), ban = $('banner');
+  if (foamOverMixed) { fs.textContent = '⚠️ OVER-MIXED (6% on 3% AFFF)!'; fs.style.color = '#dc2626'; }
+  else if (foamActive) { fs.textContent = `OPTIMAL ${S.foamRatio}% AFFF MIXING`; fs.style.color = '#15803d'; }
+  else if (S.foam && S.press < 5.0) { fs.textContent = '⚠️ NO PICKUP: Need ≥ 5 bar!'; fs.style.color = '#dc2626'; }
+  else if (S.foamDirty && !S.foam) { fs.textContent = '⚠️ FLUSH REQUIRED (3s)'; fs.style.color = '#d97706'; }
+  else { fs.textContent = 'STANDBY (Water Only)'; fs.style.color = '#854d0e'; }
+
+  if (S.tick < flashUntil) { ban.className='banner danger'; ban.textContent=flashMsg; }
+  else if (S.completed) { ban.className=pass?'banner ok':'banner warn'; ban.innerHTML=`<b>${pass?'MISSION PASSED':'Finished, but below the pass mark of 80. Retry.'}</b> Final SOP Score: <b>${S.score}/100</b> in <b>${mins}:${secs}</b>. Click <b>🖨️ Print A4 Report</b> to save your training record.`; }
+  else if (S.estop) { ban.className='banner danger'; ban.innerHTML='🛑 <b>EMERGENCY STOP ACTIVE!</b>'; }
+  else if (S.temp >= 80) { ban.className='banner danger'; ban.innerHTML=`🔥 <b>PUMP OVERHEAT (${Math.round(S.temp)} °C)!</b> Open Tank Fill/Outlet & drop Throttle to idle immediately!`; }
+  else if (S.fault === 'air') { ban.className='banner warn'; ban.innerHTML='⚠️ <b>SUCTION AIR LEAK!</b> Click <b>🔧 Tighten Suction Coupling</b> in the top bar before priming.'; }
+  else if (!$('assess').checked && S.fireType === 'B' && S.fire > 0 && canPump && (S.d1||S.d2) && !foamActive) { ban.className='banner warn'; ban.innerHTML='⚠️ <b>Plain water cannot extinguish Class-B Fuel!</b> Enable <b>3% AFFF Foam</b> at ≥ 5 bar.'; }
+  else if (foamOverMixed) { ban.className='banner warn'; ban.innerHTML='⚠️ <b>Over-Proportioning (6% on 3% AFFF)!</b> Dial back to <b>3%</b> to avoid wasting concentrate.'; }
+  else if (canPump && (S.d1||S.d2)) { ban.className='banner ok'; ban.innerHTML=`🚒 <b>Active Discharge: ${S.press.toFixed(1)} bar</b> (${Math.round(outflow)} L/min).`; }
+  else if (S.mission!=='sandbox') { ban.className='banner'; ban.textContent = $('assess').checked ? 'Assessment in progress.' : 'Next step: ' + S.nextStep; }
+  else { ban.className='banner'; ban.innerHTML='Follow the Live Mission Objectives on the right, or test controls freely in Sandbox Mode.'; }
+}, 50);
+
+function records(){ try{ return JSON.parse(localStorage.getItem('ftRecords'))||[]; }catch(e){ return []; } }
+function exportRecords(){
+  const rows=[['Date','Trainee','Mission','Score','Seconds','Result','Critical error'],...records()];
+  const csv=rows.map(x=>x.map(v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='training_records.csv'; a.click();
+}
+loadMission('sandbox');
+</script>
+</body>
+</html>
